@@ -1,90 +1,80 @@
+HOTEL & RESORT MANAGEMENT DATABASE
+TECHNICAL DOCUMENTATION
+
 1. OVERVIEW & ARCHITECTURE
 - SQL Dialect: Oracle SQL
-- Data Types: NUMBER (Identity PK), VARCHAR2(255), TIMESTAMP
+- Data Types: NUMBER, NUMBER(10,2), VARCHAR2(50), VARCHAR2(255), TIMESTAMP
 - Total Tables: 6
 - Structure Pattern: 1 Root Table (hotels), 2 Core Role Tables (staff, guests), 3 Activity Tables (bookings, room_services, invoices)
+- Execution Order: Run hotels first, then staff and guests, then bookings, room_services, and invoices.
 
 2. TABLE DESCRIPTIONS & COLUMNS
-[Table 1: hotels]
-Purpose: Stores information about each hotel property.
-Columns:
+   [Table 1: hotels]
+   Purpose: Stores information about each hotel property.
+   Columns:
 - id (NUMBER, PRIMARY KEY, IDENTITY) - Unique hotel ID.
-- name (VARCHAR2(255)) - Name of the hotel.
-- address (VARCHAR2(255)) - Physical address.
-- phone (VARCHAR2(255)) - Contact phone number.
-
-[Table 2: staff]
-Purpose: Stores hotel employees and links each one to a hotel.
-Columns:
+- name (VARCHAR2(255), NOT NULL) - Name of the hotel.
+- address (VARCHAR2(255), NOT NULL) - Physical address.
+- phone (VARCHAR2(255)) - Contact phone number (optional).
+  [Table 2: staff]
+  Purpose: Stores hotel employees and links each one to a hotel.
+  Columns:
 - id (NUMBER, PRIMARY KEY, IDENTITY) - Unique staff ID.
-- name (VARCHAR2(255)) - First name.
-- surname (VARCHAR2(255)) - Last name.
-- role (VARCHAR2(255)) - Job title (e.g., Manager, Receptionist).
-- phone (VARCHAR2(255)) - Contact phone number.
-- hotel_id (NUMBER, FOREIGN KEY -> hotels.id) - Hotel where the staff member works.
-
-[Table 3: guests]
-Purpose: Stores guest profiles registered at a hotel.
-Columns:
+- name (VARCHAR2(255), NOT NULL) - First name.
+- surname (VARCHAR2(255), NOT NULL) - Last name.
+- role (VARCHAR2(255), NOT NULL) - Job title (e.g., Manager, Receptionist).
+- phone (VARCHAR2(255)) - Contact phone number (optional).
+- hotel_id (NUMBER, NOT NULL, FK fk_staff_hotel -> hotels.id) - Hotel where the staff member works.
+  [Table 3: guests]
+  Purpose: Stores guest profiles registered at a hotel.
+  Columns:
 - id (NUMBER, PRIMARY KEY, IDENTITY) - Unique guest ID.
-- name (VARCHAR2(255)) - First name.
-- surname (VARCHAR2(255)) - Last name.
-- birth_date (TIMESTAMP) - Date of birth.
-- phone (VARCHAR2(255)) - Contact phone number.
-- address (VARCHAR2(255)) - Home or billing address.
-- hotel_id (NUMBER, FOREIGN KEY -> hotels.id) - Hotel where the guest is registered.
-
-[Table 4: bookings]
-Purpose: Tracks reservations between guests and staff members.
-Columns:
+- name (VARCHAR2(255), NOT NULL) - First name.
+- surname (VARCHAR2(255), NOT NULL) - Last name.
+- birth_date (TIMESTAMP) - Date of birth (optional).
+- phone (VARCHAR2(255)) - Contact phone number (optional).
+- address (VARCHAR2(255)) - Home or billing address (optional).
+- hotel_id (NUMBER, NOT NULL, FK fk_guests_hotel -> hotels.id) - Hotel where the guest is registered.
+  [Table 4: bookings]
+  Purpose: Tracks reservations between guests and staff members.
+  Columns:
 - id (NUMBER, PRIMARY KEY, IDENTITY) - Unique booking ID.
-- guest_id (NUMBER, FOREIGN KEY -> guests.id) - Guest who made the booking.
-- staff_id (NUMBER, FOREIGN KEY -> staff.id) - Staff member handling the booking.
-- check_in_date (TIMESTAMP) - Scheduled check-in date and time.
-- status (VARCHAR2(255)) - Status (e.g., Confirmed, Checked-In, Cancelled).
-
-[Table 5: room_services]
-Purpose: Logs dining, housekeeping, or maintenance requests.
-Columns:
+- guest_id (NUMBER, NOT NULL, FK fk_bookings_guest -> guests.id) - Guest who made the booking.
+- staff_id (NUMBER, NOT NULL, FK fk_bookings_staff -> staff.id) - Staff member handling the booking.
+- check_in_date (TIMESTAMP, NOT NULL) - Scheduled check-in date and time.
+- check_out_date (TIMESTAMP) - Scheduled check-out date and time (optional; must be after check_in_date when set).
+- status (VARCHAR2(50), NOT NULL, CHECK) - Allowed values: 'Confirmed', 'Checked-In', 'Checked-Out', 'Cancelled'.
+  [Table 5: room_services]
+  Purpose: Logs dining, housekeeping, or maintenance requests.
+  Columns:
 - id (NUMBER, PRIMARY KEY, IDENTITY) - Unique service request ID.
-- service_type (VARCHAR2(255)) - Type of service (e.g., Dining, Housekeeping).
-- description (VARCHAR2(255)) - Details of the request.
-- status (VARCHAR2(255)) - Current status (e.g., Pending, Completed).
-- guest_id (NUMBER, FOREIGN KEY -> guests.id) - Guest who requested the service.
-
-[Table 6: invoices]
-Purpose: Stores billing records issued by staff to guests.
-Columns:
+- service_type (VARCHAR2(255), NOT NULL) - Type of service (e.g., Dining, Housekeeping).
+- description (VARCHAR2(255)) - Details of the request (optional).
+- status (VARCHAR2(50), NOT NULL, CHECK) - Allowed values: 'Pending', 'In Progress', 'Completed', 'Cancelled'.
+- guest_id (NUMBER, NOT NULL, FK fk_room_services_guest -> guests.id) - Guest who requested the service.
+  [Table 6: invoices]
+  Purpose: Stores billing records issued by staff to guests.
+  Columns:
 - id (NUMBER, PRIMARY KEY, IDENTITY) - Unique invoice ID.
-- guest_id (NUMBER, FOREIGN KEY -> guests.id) - Guest being billed.
-- staff_id (NUMBER, FOREIGN KEY -> staff.id) - Staff member who issued the invoice.
-- amount (VARCHAR2(255)) - Total billing amount.
-- description (VARCHAR2(255)) - Summary of charges.
+- guest_id (NUMBER, NOT NULL, FK fk_invoices_guest -> guests.id) - Guest being billed.
+- staff_id (NUMBER, NOT NULL, FK fk_invoices_staff -> staff.id) - Staff member who issued the invoice.
+- amount (NUMBER(10,2), NOT NULL, CHECK >= 0) - Total billing amount (numeric for SUM/AVG queries).
+- description (VARCHAR2(255)) - Summary of charges (optional).
 
 3. RELATIONSHIPS SUMMARY
-- hotels (1) ---> (Many) staff
-  One hotel employs many staff members.
-  Foreign Key: staff.hotel_id references hotels.id
-- hotels (1) ---> (Many) guests
-  One hotel hosts many guests.
-  Foreign Key: guests.hotel_id references hotels.id
-- guests (1) ---> (Many) bookings
-  One guest can have many bookings.
-  Foreign Key: bookings.guest_id references guests.id
-- staff (1) ---> (Many) bookings
-  One staff member can handle many bookings.
-  Foreign Key: bookings.staff_id references staff.id
-- guests (1) ---> (Many) room_services
-  One guest can request many room services.
-  Foreign Key: room_services.guest_id references guests.id
-- guests (1) ---> (Many) invoices
-  One guest can receive many invoices.
-  Foreign Key: invoices.guest_id references guests.id
-- staff (1) ---> (Many) invoices
-  One staff member can issue many invoices.
-  Foreign Key: invoices.staff_id references staff.id
+- hotels (1) ---> (Many) staff (FK: staff.hotel_id -> hotels.id)
+- hotels (1) ---> (Many) guests (FK: guests.hotel_id -> hotels.id)
+- guests (1) ---> (Many) bookings (FK: bookings.guest_id -> guests.id)
+- staff (1) ---> (Many) bookings (FK: bookings.staff_id -> staff.id)
+- guests (1) ---> (Many) room_services (FK: room_services.guest_id -> guests.id)
+- guests (1) ---> (Many) invoices (FK: invoices.guest_id -> guests.id)
+- staff (1) ---> (Many) invoices (FK: invoices.staff_id -> staff.id)
 
-4. DESIGN NOTES
-- Every table uses an auto-incrementing NUMBER primary key (GENERATED BY DEFAULT AS IDENTITY) for unique identification.
-- Foreign keys keep data consistent by ensuring bookings, services, and invoices always link to valid hotels, staff, and guests.
-- Note on exact SQL column names: room_services uses service_type, description, status, and guest_id to match the final Hotel_Database.sql script.
+4. DESIGN NOTES & KNOWN LIMITATIONS
+- Every table uses an auto-incrementing NUMBER primary key (GENERATED BY DEFAULT AS IDENTITY).
+- Named foreign keys, CHECK constraints, NOT NULL rules, and FK indexes (idx_*) are included.
+- Known Scope Limitations: To stay aligned with the 6-table core design, this schema does not include a separate rooms table, and room_services/invoices link directly to guest_id rather than booking_id.
+
+5. QUICK VERIFICATION QUERIES
+- Check all created tables: SELECT table_name FROM user_tables ORDER BY table_name;
+- Check foreign key constraints: SELECT constraint_name, table_name, status FROM user_constraints WHERE constraint_type = 'R';
